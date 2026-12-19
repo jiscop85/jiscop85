@@ -1,79 +1,137 @@
-
-  <h1>👋 Hi, I'm Jisc_op</h1>
+<div align="center">
+  <img alt="Physical AI · Robotics · AI for Physics" src="https://img.shields.io/badge/PHYSICAL_AI-ROBOTICS_%C2%B7_AI_FOR_PHYSICS-0B6778?style=for-the-badge&labelColor=101D2E"/>
   
-  <p>
-    <strong>🚀 AI & Machine Learning Engineer | Full-Stack TypeScript Developer</strong><br/>
-    Passionate about pushing the boundaries of AI, building intelligent systems, and crafting scalable full-stack applications.<br/>
-    Transforming data into insights and innovative ideas into production-ready solutions using cutting-edge tools.
-  </p>
+  <h1>Arash Javadifar</h1>
+  <p><strong>AI & Machine Learning Engineer · Robotics & Physical AI</strong></p>
+  <p>Building intelligent systems from perception and scientific data to autonomous behavior.</p>
   
-  <img src="https://news.mit.edu/sites/default/files/images/202211/MIT-Neural-Networks-01.gif" width="600"/>
-  
-  <br/><br/>
-  
-  <img src="https://komarev.com/ghpvc/?username=jiscop85&label=Profile%20views&color=0e75b6&style=flat" alt="Profile views"/>
-  
-  <br/><br/>
-  
-  <img src="https://github-profile-trophy.vercel.app/?username=jiscop85&theme=radical&no-frame=true&margin-w=15&row=2" alt="GitHub Trophies"/>
+  <a href="https://github.com/jiscop85?tab=repositories"><img alt="Projects" src="https://img.shields.io/badge/Explore-Projects-1D4ED8?style=for-the-badge&logo=github&logoColor=white"/></a>
+  <a href="https://www.linkedin.com/in/arash-javadifar-abba67320"><img alt="LinkedIn" src="https://img.shields.io/badge/Connect-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
 </div>
 
-### 🌟 About Me
-- 🔭 Diving deep into AI with **PyTorch**, **TensorFlow**, **Hugging Face**, **Keras**, and **Ollama**
-- 🧠 Specialized in Computer Vision (OpenCV), NLP, generative models, and advanced ML pipelines
-- ⚙️ Full-stack mastery: **TypeScript**, **React**, **Node.js**, **Express**, **FastAPI**, **Django**, **Flask**
-- 🛠️ DevOps & Cloud: **Docker**, **Kubernetes**, **Redis**, **PostgreSQL**, **MongoDB**
-- 🎯 Constantly learning and building the future with AI
+---
+
+## Engineering focus
+
+I work across applied AI, computer vision, scientific software and full-stack development. My robotics research direction connects **perception, estimation, control, simulation and real-world autonomy**. I prioritize reproducible experiments, interpretable metrics and software that can be inspected and tested.
+
+| Domain | Focus |
+| --- | --- |
+| Artificial intelligence | Deep learning, computer vision, NLP, generative models, intelligent agents |
+| Robotics & physical AI | 3D perception, drone telemetry, simulation, control, embodied learning |
+| Geospatial intelligence | Satellite imagery, segmentation, land-cover classification, change detection |
+| Scientific engineering | Reproducible experiments, validation, numerical methods, data pipelines |
+| Software systems | Python, C++, TypeScript, APIs, containers and CI |
+
+## Selected work
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### [3D Object Pose Estimation](https://github.com/jiscop85/3D-Object-Pose-Estimation)
+
+Human and object 3D pose estimation with MMPose and FoundationPose, a FastAPI backend and React interface.
+
+<img alt="Repository stars" src="https://img.shields.io/github/stars/jiscop85/3D-Object-Pose-Estimation?style=flat-square&color=35C9E6"/>
+
+**Perception · Computer vision · Robotics**
+
+</td>
+<td width="50%" valign="top">
+
+### [Intelligent Drone Telemetry](https://github.com/jiscop85/Intelligent-Drone-Telemetry-System-v2)
+
+Telemetry collection, normalization, messaging and visualization using MAVSDK, MQTT and ROS 2 integration as described in the project.
+
+**Autonomous systems · C++ · Telemetry**
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### [Agri-AI GEE Pro](https://github.com/jiscop85/Agri-AI-GEE-Pro)
+
+Sentinel-2 multi-season data, agricultural field segmentation, residual attention U-Net and evaluation with IoU, Dice and Boundary F1.
+
+**Remote sensing · Deep learning · Geospatial AI**
+
+</td>
+<td valign="top">
+
+### [Satellite Intelligence](https://github.com/jiscop85/satellite_project_complete)
+
+An end-to-end baseline for synthetic satellite data, feature engineering, land-cover classification and change detection.
+
+**Scientific computing · Earth observation**
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### [Fire & Smoke Detection](https://github.com/jiscop85/smoke-and-fire-detection)
+
+A YOLOv8 and Flask computer-vision prototype for webcam-based detection. Not a certified safety system.
+
+<img alt="Repository stars" src="https://img.shields.io/github/stars/jiscop85/smoke-and-fire-detection?style=flat-square&color=35C9E6"/>
+
+**Object detection · Real-time inference**
+
+</td>
+<td valign="top">
+
+### [OrbitalForge AI](https://github.com/jiscop85/orbitalforge-ai)
+
+Experimental research-software orchestration for AI, robotics, scientific data and remote sensing. Focus: quality gates and reproducibility.
+
+**AI agents · Research automation**
+
+</td>
+</tr>
+</table>
+
+## Technical toolkit
 
 <div align="center">
-  <img src="https://substackcdn.com/image/fetch/w_1200,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F40e56914-a872-4a62-b570-2c9f556ed3e7_777x437.gif" width="600"/>
+
+**Languages & software engineering**  
+<img src="https://skillicons.dev/icons?i=py,cpp,ts,js,react,nodejs,git,linux&perline=8" alt="Python, C++, TypeScript, JavaScript, React, Node.js, Git, Linux"/>
+
+**Machine learning & computer vision**  
+<img src="https://skillicons.dev/icons?i=pytorch,tensorflow,opencv,sklearn&perline=8" alt="PyTorch, TensorFlow, OpenCV, scikit-learn"/>
+
+**Systems & deployment**  
+<img src="https://skillicons.dev/icons?i=fastapi,flask,django,docker,kubernetes,postgres,mongodb,redis&perline=8" alt="FastAPI, Flask, Django, Docker, Kubernetes, PostgreSQL, MongoDB, Redis"/>
+
 </div>
 
-### 🛠️ Tech Stack & Skills
+Additional interests and tools: NumPy, pandas, Jupyter, Hugging Face, Ollama, Google Earth Engine, MAVSDK, MQTT.
+
+## Physical AI & AI for Physics research roadmap
+
+These are learning and implementation goals, not claims of completed hardware or research. The physics track includes differentiable simulation, physics-informed neural networks (PINNs), numerical dynamics, inverse problems, and scientific machine learning.
+
+| Stage | Planned engineering work | Evidence / milestone |
+| --- | --- | --- |
+| 01 · Smart joint | Motor model, torque control, feedback | Tracking error, latency, limits |
+| 02 · Robotic leg | Forward/inverse kinematics, contact | Workspace and stability tests |
+| 03 · Humanoid | Whole-body control, gait simulation | Reproducible gait and fall metrics |
+| 04 · Physical AI | Perception, policy learning, planning | Held-out scenarios and ablations |
+| 05 · Sim-to-real | System identification, robustness, safety | Controlled bench tests and documented failure modes |
+
+## GitHub activity
 
 <div align="center">
-
-**Languages & Frontend**  
-<img src="https://skillicons.dev/icons?i=py,cpp,ts,js,html,css,react,nodejs&perline=10" />
-
-**AI / Machine Learning**  
-<img src="https://skillicons.dev/icons?i=pytorch,tensorflow,keras,huggingface,sklearn,numpy,pandas,jupyter,anaconda&perline=10" />
-
-**Backend & Databases**  
-<img src="https://skillicons.dev/icons?i=express,django,flask,redis,mongo,postgres,mysql&perline=10" />
-
-**DevOps & Tools**  
-<img src="https://skillicons.dev/icons?i=docker,k8s,git,linux,selenium&perline=10" />
-
-<br/>
-
-**Additional Expertise:** FastAPI • OpenCV • Ollama • Matplotlib • Seaborn • SQLite • Oracle • Microsoft SQL Server • CanvasJS
-
+<a href="https://github.com/jiscop85?tab=overview"><img src="https://github-readme-stats.vercel.app/api?username=jiscop85&show_icons=true&hide_border=true&theme=github_dark&hide=contribs" alt="Public GitHub contribution statistics" height="165"/></a>
+<a href="https://github.com/jiscop85?tab=repositories"><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=jiscop85&layout=compact&hide_border=true&theme=github_dark" alt="Public repository language distribution" height="165"/></a>
 </div>
 
-### 📊 GitHub Stats
-<div align="center">
-  <img height="180" src="https://github-readme-stats.vercel.app/api?username=jiscop85&show_icons=true&include_all_commits=true&count_private=true&hide=contributed_to&hide_border=true&bg_color=0D1117&title_color=58A6FF&text_color=8B949E&icon_color=58A6FF&border_radius=20" alt="GitHub Stats"/>
-  
-  <img height="180" src="https://github-readme-stats.vercel.app/api/top-langs/?username=jiscop85&layout=donut&langs_count=10&hide_border=true&bg_color=0D1117&title_color=58A6FF&text_color=8B949E&border_radius=20" alt="Top Languages"/>
-  
-  <img height="180" src="https://github-readme-streak-stats.herokuapp.com/?user=jiscop85&hide_border=true&background=0D1117&stroke=30363D&ring=58A6FF&fire=FFA198&currStreakLabel=58A6FF&currStreakNum=FFFFFF&sideNums=8B949E&sideLabels=58A6FF&dates=8B949E" alt="GitHub Streak"/>
-</div>
+> Public statistics are supplied by external display services and may be cached; language distribution is not an assessment of proficiency. See [GitHub achievements](https://github.com/jiscop85?tab=achievements) for actual awarded badges.
 
-### 📫 Connect With Me
-<div align="center">
-  <a href="https://github.com/jiscop85">
-    <img src="https://img.shields.io/badge/GitHub-jiscop85-181717?style=for-the-badge&logo=github&logoColor=white"/>
-  </a>
-  <a href="https://www.linkedin.com/in/arash-javadifar-abba67320">
-    <img src="https://img.shields.io/badge/LinkedIn-Arash_Javadifar-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/>
-  </a>
-  <a href="https://www.linkedin.com/in/arash-javadifar">
-    <img src="https://img.shields.io/badge/LinkedIn-Alternate_Profile-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/>
-  </a>
-</div>
+## Collaboration
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/g-popovic/g-popovic/master/programmer.gif" width="500"/>
-  <p><i>"The best code is the one that ships with intelligence." ✨</i></p>
-</div>
+Interested in open-source robotics, computer vision, autonomous systems, geospatial AI and research engineering. For contributions, reproducible issues, benchmarks, tests and documentation are especially welcome.
+
+[GitHub](https://github.com/jiscop85) · [LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320)
