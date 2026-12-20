@@ -1,6 +1,7 @@
 name: HOMONOVUS agent (150-minute slots)
 
-# Cloud layer A. Works while the Windows PC is off. Deterministic: no LLM, no commits, read-only token.
+# Cloud layer A. Works while the Windows PC is off. Deterministic: no LLM, no commits. Token can read code and
+# write only issues (the checkpoint issue and alerts).
 # GitHub cron cannot express "every 150 minutes" (150 does not divide 24 h), so the cron fires every 15 minutes
 # (four chances per hour, off the congested :00 boundary, because GitHub drops scheduled runs under load)
 # and the script works at most once per UTC slot floor(unix_time / 9000 s); later runs in the slot exit in seconds.
@@ -17,6 +18,7 @@ on:
 permissions:
   contents: read
   actions: read
+  issues: write      # durable checkpoint = body of one issue, updated in place (no commits)
 
 concurrency:
   group: homonovus-agent

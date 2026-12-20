@@ -46,12 +46,12 @@ def request(url, accept="application/vnd.github+json", auth=True, method="GET", 
                 time.sleep(min(delay, 60))
                 continue
             if e.code >= 500 and n < tries - 1:
-                time.sleep(5 * (n + 1))
+                time.sleep(min(5 * 2 ** n, 60))   # exponential backoff
                 continue
             return last
         except (urllib.error.URLError, TimeoutError) as e:
             last = (0, str(e))
-            time.sleep(5 * (n + 1))
+            time.sleep(min(5 * 2 ** n, 60))
     return last
 
 
@@ -180,6 +180,63 @@ def portfolio():
     return rows
 
 
+STATE_TITLE = "HOMONOVUS agent state (automated)"
+
+
+def api_write(method, path, payload, tries=4):
+    """POST/PATCH with exponential backoff (5, 10, 20 s); raises after the last attempt."""
+    data = json.dumps(payload).encode("utf-8")
+    for n in range(tries):
+        req = urllib.request.Request("https://api.github.com/" + path.lstrip("/"), data=data, method=method, headers={
+            "Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json",
+            "User-Agent": "homonovus-cloud-agent", "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode("utf-8") or "{}")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403) and "rate limit" not in e.read().decode("utf-8", "replace").lower():
+                raise RuntimeError(f"{method} {path}: HTTP {e.code} (permission problem - needs a human)")
+            if n == tries - 1:
+                raise RuntimeError(f"{method} {path}: HTTP {e.code}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if n == tries - 1:
+                raise RuntimeError(f"{method} {path}: {e}")
+        time.sleep(5 * 2 ** n)
+
+
+def load_state_issue():
+    """Durable checkpoint = JSON in the body of one issue (no commits). Returns (number, state)."""
+    if not TOKEN:
+        return None, {}
+    try:
+        for it in api(f"repos/{REPO}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=50"):
+            if it.get("title") == STATE_TITLE and "pull_request" not in it:
+                m = re.search(r"```json\n(.*?)\n```", it.get("body") or "", re.S)
+                return it["number"], (json.loads(m.group(1)) if m else {})
+    except (RuntimeError, ValueError) as e:
+        print(f"warning: state issue unreadable ({e}); continuing from artifacts")
+    return None, {}
+
+
+def save_state_issue(number, state, report):
+    if not TOKEN:
+        return number
+    body = ("Machine-maintained checkpoint of the HOMONOVUS cloud agent (`.github/agent/cloud_agent.py`). "
+            "It is updated in place - no commits. Do not edit by hand.\n\n"
+            f"```json\n{json.dumps(state, separators=(',', ':'))}\n```\n\n<details><summary>Last report</summary>\n\n"
+            f"{report[:50000]}\n</details>\n")
+    if number is None:
+        return api_write("POST", f"repos/{REPO}/issues", {"title": STATE_TITLE, "body": body})["number"]
+    api_write("PATCH", f"repos/{REPO}/issues/{number}", {"body": body})
+    return number
+
+
+def alert(number, text):
+    """Notify the owner only for problems that need a human (GitHub e-mails the mention)."""
+    if TOKEN and number is not None:
+        api_write("POST", f"repos/{REPO}/issues/{number}/comments", {"body": f"@{CFG['owner']} {text}"})
+
+
 def main():
     force = os.environ.get("FORCE", "false").lower() == "true"
     owner = os.environ.get("GITHUB_REPOSITORY_OWNER", CFG["owner"])
@@ -189,52 +246,99 @@ def main():
     slot = current_slot()
     start = datetime.fromtimestamp(slot * CFG["slot_minutes"] * 60, timezone.utc)
     print(f"slot {slot} (starts {start:%Y-%m-%d %H:%M} UTC), account {owner}")
+    number, state = load_state_issue()
     arts = slot_artifacts()
-    if arts is not None and slot in arts and not force:
+    if not force and (state.get("last_slot") == slot or (arts is not None and slot in arts)):
         print("slot already completed - nothing to do")
         return 0
-    earlier = sorted(k for k in (arts or {}) if k < slot)
+    healed = []
+    if number is None and TOKEN:
+        healed.append("checkpoint issue missing - recreated")
+    try:
+        report, snapshot = work(slot, start, owner, state, arts, force)
+    except Exception as e:  # noqa: BLE001 - record, alert after 3 in a row, then fail the run
+        state["consecutive_failures"] = state.get("consecutive_failures", 0) + 1
+        state["last_error"] = f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC: {e}"[:300]
+        number = save_state_issue(number, state, f"Run failed: {e}")
+        if state["consecutive_failures"] == 3:
+            alert(number, f"the cloud agent failed 3 times in a row. Last error: `{state['last_error']}`. "
+                          "Open the Actions tab of this repository; if it is a permission problem, re-enable "
+                          "Actions or the workflow.")
+        raise
+    prev_fail = {r for r, c in state.get("ci", {}).items() if c[0] == "failure"}
+    new_fail = [r for r, c in snapshot["ci"].items() if c[0] == "failure" and r not in prev_fail]
+    slots = sorted({*state.get("slots", []), slot})
+    slots = [x for x in slots if x > slot - 10]                     # last 24 h (9.6 slots)
+    state.update({"version": 2, "last_slot": slot, "last_success_utc": snapshot["run_at_utc"],
+                  "consecutive_failures": 0, "slots": slots, "missed_24h": max(0, min(10, slot - slots[0] + 1)) -
+                  len(slots), "ci": snapshot["ci"], "items": snapshot["items"], "healed": healed})
+    if snapshot.get("achievements"):
+        state["achievements"] = snapshot["achievements"]
+        state["achievements_checked_utc"] = snapshot["run_at_utc"]
+    number = save_state_issue(number, state, report)
+    if new_fail:
+        alert(number, "CI started failing: " + ", ".join(f"{r} ({snapshot['ci'][r][2]})" for r in new_fail))
+    print(f"checkpoint issue #{number}; missed slots in last 24 h: {state['missed_24h']}; healed: {healed or 'none'}")
+    return 0
+
+
+def work(slot, start, owner, state, arts, force):
+    earlier = sorted({*(k for k in (arts or {}) if k < slot), *(k for k in state.get("slots", []) if k < slot)})
     last = earlier[-1] if earlier else None
     missed = (slot - last - 1) if last is not None else 0
-    prev = previous_state(arts.get(last)) if last is not None else None
-    ci, ach, pages = check_ci(), achievements(), portfolio()
+    prev_ci = state.get("ci")
+    prev_items = state.get("items")
+    if prev_ci is None and last is not None and arts and last in arts:   # recover from the artifact checkpoint
+        old = previous_state(arts[last]) or {}
+        prev_ci = {r[0]: [r[1], r[2], r[3]] for r in old.get("ci", [])}
+        prev_items = old.get("items")
+    ci_rows = check_ci()
+    ci = {r: [c, s, u] for r, c, s, u in ci_rows}
     items = {full: open_items(full) for full in CFG["repos"]}
+    fresh = force or not state.get("achievements_checked_utc") or (
+        datetime.now(timezone.utc) - datetime.fromisoformat(state["achievements_checked_utc"])).total_seconds() > 20 * 3600
+    ach = achievements() if fresh else None                       # adaptive: achievements at most once a day
+    pages = portfolio()
     changes = []
-    if prev:
-        old_ci = {r[0]: (r[1], r[2]) for r in prev.get("ci", [])}
-        changes += [f"{r}: CI {old_ci.get(r, ('-', '-'))[0]}@{old_ci.get(r, ('-', '-'))[1]} -> {c}@{s}"
-                    for r, c, s, _ in ci if old_ci.get(r) != (c, s)]
-        old_items = prev.get("items", {})
-        changes += [f"{r}: open PRs/issues changed" for r, v in items.items() if old_items.get(r) != v]
-        if prev.get("achievements", {}).get("metrics") != ach["metrics"] or \
-                prev.get("achievements", {}).get("earned") != ach["earned"]:
-            changes.append(f"achievements: {prev.get('achievements', {}).get('metrics')} -> {ach['metrics']}")
+    if prev_ci is not None:
+        changes += [f"{r}: CI {prev_ci.get(r, ['-', '-'])[0]}@{prev_ci.get(r, ['-', '-'])[1]} -> {v[0]}@{v[1]}"
+                    for r, v in ci.items() if (prev_ci.get(r) or [None, None])[:2] != v[:2]]
+    if prev_items is not None:
+        changes += [f"{r}: open PRs/issues changed" for r, v in items.items() if prev_items.get(r) != v]
+    if ach and state.get("achievements") and (state["achievements"].get("metrics") != ach["metrics"] or
+                                              state["achievements"].get("earned") != ach["earned"]):
+        changes.append(f"achievements: {state['achievements'].get('metrics')} -> {ach['metrics']}")
+    baseline = prev_ci is not None
     lines = [f"# HOMONOVUS cloud check - slot {slot} ({start:%Y-%m-%d %H:%M} UTC)", "",
              f"Account: {owner}. Previous completed slot: {last}. Missed slots since then: {missed}"
              f"{' (recovered: this run covers them, checks are snapshots)' if missed else ''}.",
-             f"Changes since previous slot: {'; '.join(changes) if changes else ('none' if prev else 'no baseline')}.", ""]
-    if prev and not changes and not force:
+             f"Changes since previous slot: {'; '.join(changes) if changes else ('none' if baseline else 'no baseline')}.",
+             ""]
+    if baseline and not changes and not force:
         lines.append("Nothing changed - short report.")
     else:
         lines += ["## CI (latest run per repository)", "", "| Repository | Result | Commit | Run |", "|---|---|---|---|"]
-        lines += [f"| {r} | {c} | {s} | {u} |" for r, c, s, u in ci]
+        lines += [f"| {r} | {v[0]} | {v[1]} | {v[2]} |" for r, v in ci.items()]
         lines += ["", "## Open pull requests / issues", ""]
         lines += [f"- {r}: {len(v.get('open_prs', []))} PR, {len(v.get('open_issues', []))} issues"
                   f"{' (' + v['error'] + ')' if 'error' in v else ''}" for r, v in items.items()]
-        lines += ["", "## GitHub Achievements (public data)", "", "| Achievement | Profile | Progress |", "|---|---|---|"]
-        lines += [f"| {n} | {e} | {p} |" for n, e, p in ach["rows"]]
-        if ach.get("top_repo"):
-            lines += ["", f"Most-starred own repository: {ach['top_repo']}"]
+        if ach:
+            lines += ["", "## GitHub Achievements (public data, thresholds are community estimates)", "",
+                      "| Achievement | Profile | Progress |", "|---|---|---|"]
+            lines += [f"| {n} | {e} | {p} |" for n, e, p in ach["rows"]]
+            if ach.get("top_repo"):
+                lines += ["", f"Most-starred own repository: {ach['top_repo']}"]
         lines += ["", "## Portfolio", "", "| URL | HTTP |", "|---|---|"] + [f"| {u} | {c} |" for u, c in pages]
-    failing = [r for r, c, _, _ in ci if c == "failure"]
-    lines += ["", f"Failing CI: {', '.join(failing) if failing else 'none'}. Errors: {ach['errors'] or 'none'}."]
+    failing = [r for r, v in ci.items() if v[0] == "failure"]
+    lines += ["", f"Failing CI: {', '.join(failing) if failing else 'none'}."
+                  f"{' Achievement errors: ' + str(ach['errors']) if ach and ach['errors'] else ''}"]
     report = "\n".join(lines) + "\n"
+    snapshot = {"slot": slot, "slot_start_utc": start.isoformat(), "run_at_utc": datetime.now(timezone.utc).isoformat(),
+                "previous_slot": last, "missed_slots": missed, "changes": changes, "ci": ci, "items": items,
+                "achievements": ach, "pages": pages}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "report.md").write_text(report, encoding="utf-8")
-    state = {"slot": slot, "slot_start_utc": start.isoformat(), "run_at_utc": datetime.now(timezone.utc).isoformat(),
-             "previous_slot": last, "missed_slots": missed, "changes": changes, "ci": ci, "items": items,
-             "achievements": ach, "pages": pages}
-    (OUT / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    (OUT / "state.json").write_text(json.dumps(dict(snapshot, ci=ci_rows), indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
@@ -243,7 +347,7 @@ def main():
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"slot={slot}\nworked=true\n")
     print(report)
-    return 0
+    return report, snapshot
 
 
 if __name__ == "__main__":
