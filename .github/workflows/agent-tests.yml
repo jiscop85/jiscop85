@@ -1,0 +1,22 @@
+name: Agent tests
+
+on:
+  push:
+    paths: [".github/agent/**", ".github/workflows/agent-tests.yml", ".github/workflows/homonovus-agent.yml"]
+  pull_request:
+    paths: [".github/agent/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - run: pip install pytest==9.*
+      - run: python -m pytest -q .github/agent/test_cloud_agent.py

@@ -14,6 +14,10 @@ on:
         description: "Run even if this 150-minute slot is already done"
         type: boolean
         default: false
+      refresh_achievements:
+        description: "Refresh achievements now (otherwise at most once per 24 h)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,8 +41,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE: ${{ inputs.force || 'false' }}
+          REFRESH_ACHIEVEMENTS: ${{ inputs.refresh_achievements || 'false' }}
           AGENT_OUT: agent-report
-      - if: steps.agent.outputs.worked == 'true'
+      - if: always() && steps.agent.outputs.worked == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: report-slot-${{ steps.agent.outputs.slot }}
