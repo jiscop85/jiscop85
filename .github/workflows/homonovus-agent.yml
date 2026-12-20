@@ -1,0 +1,43 @@
+name: HOMONOVUS agent (150-minute slots)
+
+# Cloud layer A. Works while the Windows PC is off. Deterministic: no LLM, no commits, read-only token.
+# GitHub cron cannot express "every 150 minutes" (150 does not divide 24 h), so the cron fires every 30 minutes
+# and the script works at most once per UTC slot floor(unix_time / 9000 s); later runs in the slot exit in seconds.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even if this 150-minute slot is already done"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: homonovus-agent
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/agent
+      - id: agent
+        run: python3 .github/agent/cloud_agent.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force || 'false' }}
+          AGENT_OUT: agent-report
+      - if: steps.agent.outputs.worked == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-slot-${{ steps.agent.outputs.slot }}
+          path: agent-report/
+          retention-days: 7

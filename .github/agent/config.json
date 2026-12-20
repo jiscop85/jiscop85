@@ -1,0 +1,20 @@
+{
+  "owner": "jiscop85",
+  "slot_minutes": 150,
+  "repos": [
+    "jiscop85/3D-Object-Pose-Estimation",
+    "jiscop85/Intelligent-Drone-Telemetry-System-v2",
+    "jiscop85/Humanoid-Locomotion-Core",
+    "jiscop85/jiscop85"
+  ],
+  "pages": ["https://jiscop85.github.io/jiscop85/", "https://jiscop85.github.io/"],
+  "achievement_tiers": {
+    "Pull Shark": [2, 16, 128, 1024],
+    "Starstruck": [16, 128, 512, 4096],
+    "Pair Extraordinaire": [1, 10, 24, 48],
+    "Galaxy Brain": [2, 8, 16, 32],
+    "Quickdraw": [1],
+    "YOLO": [1],
+    "Public Sponsor": [1]
+  }
+}
