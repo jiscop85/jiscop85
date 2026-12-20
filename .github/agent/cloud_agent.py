@@ -87,9 +87,20 @@ def previous_state(art):
     if not art or not TOKEN:
         return None
     try:
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+
         req = urllib.request.Request(art["archive_download_url"], headers={
             "Authorization": f"Bearer {TOKEN}", "User-Agent": "homonovus-cloud-agent"})
-        with urllib.request.urlopen(req, timeout=60) as r:
+        try:  # the API answers 302 to a signed storage URL that must be fetched WITHOUT the token
+            urllib.request.build_opener(NoRedirect).open(req, timeout=60)
+            raise RuntimeError("expected a redirect")
+        except urllib.error.HTTPError as e:
+            if e.code not in (301, 302, 303, 307):
+                raise
+            location = e.headers["Location"]
+        with urllib.request.urlopen(urllib.request.Request(location), timeout=60) as r:
             with zipfile.ZipFile(io.BytesIO(r.read())) as z:
                 return json.loads(z.read("state.json").decode("utf-8"))
     except Exception as e:  # noqa: BLE001 - comparison is optional
