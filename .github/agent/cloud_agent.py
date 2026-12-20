@@ -7,6 +7,7 @@ or missed cron run is picked up by the next one and two runs never do the same s
 concurrency group). Output goes to the job summary and a 7-day artifact. Nothing is pushed anywhere.
 """
 import html
+import io
 import json
 import os
 import re
@@ -14,6 +15,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -65,13 +67,43 @@ def current_slot(now=None):
     return int(now // (CFG["slot_minutes"] * 60))
 
 
-def slot_done(slot):
+def slot_artifacts():
+    """{slot: artifact} for the non-expired report artifacts (the persistent checkpoint store)."""
+    found = {}
     try:
-        data = api(f"repos/{REPO}/actions/artifacts?name=report-slot-{slot}&per_page=5")
-        return any(not a.get("expired") for a in data.get("artifacts", []))
+        data = api(f"repos/{REPO}/actions/artifacts?per_page=100")
     except RuntimeError as e:
-        print(f"warning: cannot read artifacts ({e}); doing the work (idempotent, read-only)")
-        return False
+        print(f"warning: cannot list artifacts ({e})")
+        return None
+    for a in data.get("artifacts", []):
+        m = re.fullmatch(r"report-slot-(\d+)", a.get("name", ""))
+        if m and not a.get("expired"):
+            found.setdefault(int(m.group(1)), a)
+    return found
+
+
+def previous_state(art):
+    """Download the state.json of an earlier slot (zip archive) to compare against."""
+    if not art or not TOKEN:
+        return None
+    try:
+        req = urllib.request.Request(art["archive_download_url"], headers={
+            "Authorization": f"Bearer {TOKEN}", "User-Agent": "homonovus-cloud-agent"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            with zipfile.ZipFile(io.BytesIO(r.read())) as z:
+                return json.loads(z.read("state.json").decode("utf-8"))
+    except Exception as e:  # noqa: BLE001 - comparison is optional
+        print(f"warning: previous state unavailable ({e})")
+        return None
+
+
+def open_items(full):
+    try:
+        prs = api(f"repos/{full}/pulls?state=open&per_page=50")
+        issues = [i for i in api(f"repos/{full}/issues?state=open&per_page=50") if "pull_request" not in i]
+        return {"open_prs": [p["html_url"] for p in prs], "open_issues": [i["html_url"] for i in issues]}
+    except RuntimeError as e:
+        return {"error": str(e)}
 
 
 def check_ci():
@@ -139,29 +171,59 @@ def portfolio():
 
 def main():
     force = os.environ.get("FORCE", "false").lower() == "true"
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER", CFG["owner"])
+    if owner != CFG["owner"]:                      # identity guard: never act for another account
+        print(f"refusing to run: repository owner is {owner!r}, expected {CFG['owner']!r}")
+        return 1
     slot = current_slot()
     start = datetime.fromtimestamp(slot * CFG["slot_minutes"] * 60, timezone.utc)
-    print(f"slot {slot} (starts {start:%Y-%m-%d %H:%M} UTC)")
-    if not force and slot_done(slot):
+    print(f"slot {slot} (starts {start:%Y-%m-%d %H:%M} UTC), account {owner}")
+    arts = slot_artifacts()
+    if arts is not None and slot in arts and not force:
         print("slot already completed - nothing to do")
         return 0
+    earlier = sorted(k for k in (arts or {}) if k < slot)
+    last = earlier[-1] if earlier else None
+    missed = (slot - last - 1) if last is not None else 0
+    prev = previous_state(arts.get(last)) if last is not None else None
     ci, ach, pages = check_ci(), achievements(), portfolio()
+    items = {full: open_items(full) for full in CFG["repos"]}
+    changes = []
+    if prev:
+        old_ci = {r[0]: (r[1], r[2]) for r in prev.get("ci", [])}
+        changes += [f"{r}: CI {old_ci.get(r, ('-', '-'))[0]}@{old_ci.get(r, ('-', '-'))[1]} -> {c}@{s}"
+                    for r, c, s, _ in ci if old_ci.get(r) != (c, s)]
+        old_items = prev.get("items", {})
+        changes += [f"{r}: open PRs/issues changed" for r, v in items.items() if old_items.get(r) != v]
+        if prev.get("achievements", {}).get("metrics") != ach["metrics"] or \
+                prev.get("achievements", {}).get("earned") != ach["earned"]:
+            changes.append(f"achievements: {prev.get('achievements', {}).get('metrics')} -> {ach['metrics']}")
     lines = [f"# HOMONOVUS cloud check - slot {slot} ({start:%Y-%m-%d %H:%M} UTC)", "",
-             "## CI (latest run per repository)", "", "| Repository | Result | Commit | Run |", "|---|---|---|---|"]
-    lines += [f"| {r} | {c} | {s} | {u} |" for r, c, s, u in ci]
-    lines += ["", "## GitHub Achievements (public data)", "", "| Achievement | Profile | Progress |", "|---|---|---|"]
-    lines += [f"| {n} | {e} | {p} |" for n, e, p in ach["rows"]]
-    if ach.get("top_repo"):
-        lines += ["", f"Most-starred own repository: {ach['top_repo']}"]
-    lines += ["", "## Portfolio", "", "| URL | HTTP |", "|---|---|"] + [f"| {u} | {c} |" for u, c in pages]
-    errs = ach["errors"]
+             f"Account: {owner}. Previous completed slot: {last}. Missed slots since then: {missed}"
+             f"{' (recovered: this run covers them, checks are snapshots)' if missed else ''}.",
+             f"Changes since previous slot: {'; '.join(changes) if changes else ('none' if prev else 'no baseline')}.", ""]
+    if prev and not changes and not force:
+        lines.append("Nothing changed - short report.")
+    else:
+        lines += ["## CI (latest run per repository)", "", "| Repository | Result | Commit | Run |", "|---|---|---|---|"]
+        lines += [f"| {r} | {c} | {s} | {u} |" for r, c, s, u in ci]
+        lines += ["", "## Open pull requests / issues", ""]
+        lines += [f"- {r}: {len(v.get('open_prs', []))} PR, {len(v.get('open_issues', []))} issues"
+                  f"{' (' + v['error'] + ')' if 'error' in v else ''}" for r, v in items.items()]
+        lines += ["", "## GitHub Achievements (public data)", "", "| Achievement | Profile | Progress |", "|---|---|---|"]
+        lines += [f"| {n} | {e} | {p} |" for n, e, p in ach["rows"]]
+        if ach.get("top_repo"):
+            lines += ["", f"Most-starred own repository: {ach['top_repo']}"]
+        lines += ["", "## Portfolio", "", "| URL | HTTP |", "|---|---|"] + [f"| {u} | {c} |" for u, c in pages]
     failing = [r for r, c, _, _ in ci if c == "failure"]
-    lines += ["", f"Failing CI: {', '.join(failing) if failing else 'none'}. Errors: {errs or 'none'}."]
+    lines += ["", f"Failing CI: {', '.join(failing) if failing else 'none'}. Errors: {ach['errors'] or 'none'}."]
     report = "\n".join(lines) + "\n"
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "report.md").write_text(report, encoding="utf-8")
-    (OUT / "state.json").write_text(json.dumps({"slot": slot, "ci": ci, "achievements": ach, "pages": pages},
-                                               indent=2), encoding="utf-8")
+    state = {"slot": slot, "slot_start_utc": start.isoformat(), "run_at_utc": datetime.now(timezone.utc).isoformat(),
+             "previous_slot": last, "missed_slots": missed, "changes": changes, "ci": ci, "items": items,
+             "achievements": ach, "pages": pages}
+    (OUT / "state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
