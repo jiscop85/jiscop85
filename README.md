@@ -1,137 +1,81 @@
-<div align="center">
-  <img alt="Physical AI · Robotics · AI for Physics" src="https://img.shields.io/badge/PHYSICAL_AI-ROBOTICS_%C2%B7_AI_FOR_PHYSICS-0B6778?style=for-the-badge&labelColor=101D2E"/>
-  
-  <h1>Arash Javadifar</h1>
-  <p><strong>AI & Machine Learning Engineer · Robotics & Physical AI</strong></p>
-  <p>Building intelligent systems from perception and scientific data to autonomous behavior.</p>
-  
-  <a href="https://github.com/jiscop85?tab=repositories"><img alt="Projects" src="https://img.shields.io/badge/Explore-Projects-1D4ED8?style=for-the-badge&logo=github&logoColor=white"/></a>
-  <a href="https://www.linkedin.com/in/arash-javadifar-abba67320"><img alt="LinkedIn" src="https://img.shields.io/badge/Connect-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
-</div>
+<a href="profile/banner.py"><img src="profile/banner.svg" width="100%" alt="Arash Javadifar, Robotics and Physical AI. A simulated humanoid walks to the right; a plan view below shows its footprints, zero moment points and centre-of-mass path."></a>
 
----
+I build the software between a sensor and an action: perception, state estimation, simulation and control. I care most about work that can be checked: the two projects featured below come with tests, continuous integration and measured errors.
 
-## Engineering focus
+**[LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320)** &nbsp;&nbsp; **[All repositories](https://github.com/jiscop85?tab=repositories)**
 
-I work across applied AI, computer vision, scientific software and full-stack development. My robotics research direction connects **perception, estimation, control, simulation and real-world autonomy**. I prioritize reproducible experiments, interpretable metrics and software that can be inspected and tested.
-
-| Domain | Focus |
-| --- | --- |
-| Artificial intelligence | Deep learning, computer vision, NLP, generative models, intelligent agents |
-| Robotics & physical AI | 3D perception, drone telemetry, simulation, control, embodied learning |
-| Geospatial intelligence | Satellite imagery, segmentation, land-cover classification, change detection |
-| Scientific engineering | Reproducible experiments, validation, numerical methods, data pipelines |
-| Software systems | Python, C++, TypeScript, APIs, containers and CI |
-
-## Selected work
+## Featured projects
 
 <table>
 <tr>
 <td width="50%" valign="top">
-
-### [3D Object Pose Estimation](https://github.com/jiscop85/3D-Object-Pose-Estimation)
-
-Human and object 3D pose estimation with MMPose and FoundationPose, a FastAPI backend and React interface.
-
-<img alt="Repository stars" src="https://img.shields.io/github/stars/jiscop85/3D-Object-Pose-Estimation?style=flat-square&color=35C9E6"/>
-
-**Perception · Computer vision · Robotics**
-
+<a href="https://github.com/jiscop85/3D-Object-Pose-Estimation"><img src="profile/pose.svg" width="100%" alt="Three markers seen at different angles with the estimated 3D cube drawn on each. 500 of 500 test views detected, median error 0.76 degrees and 6.3 mm."></a>
+<h3><a href="https://github.com/jiscop85/3D-Object-Pose-Estimation">3D Object Pose Estimation</a></h3>
+<p>Finds the full position and orientation of an object from a single camera image, using ArUco markers and perspective-n-point. A human-pose module, a FastAPI backend and a React interface sit around it.</p>
+<p><sub>Python, OpenCV, FastAPI, React. Measured on 500 synthetic views, 0.3 to 1.0 m away, tilted up to 60°, 50 mm marker.</sub></p>
 </td>
 <td width="50%" valign="top">
-
-### [Intelligent Drone Telemetry](https://github.com/jiscop85/Intelligent-Drone-Telemetry-System-v2)
-
-Telemetry collection, normalization, messaging and visualization using MAVSDK, MQTT and ROS 2 integration as described in the project.
-
-**Autonomous systems · C++ · Telemetry**
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### [Agri-AI GEE Pro](https://github.com/jiscop85/Agri-AI-GEE-Pro)
-
-Sentinel-2 multi-season data, agricultural field segmentation, residual attention U-Net and evaluation with IoU, Dice and Boundary F1.
-
-**Remote sensing · Deep learning · Geospatial AI**
-
-</td>
-<td valign="top">
-
-### [Satellite Intelligence](https://github.com/jiscop85/satellite_project_complete)
-
-An end-to-end baseline for synthetic satellite data, feature engineering, land-cover classification and change detection.
-
-**Scientific computing · Earth observation**
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### [Fire & Smoke Detection](https://github.com/jiscop85/smoke-and-fire-detection)
-
-A YOLOv8 and Flask computer-vision prototype for webcam-based detection. Not a certified safety system.
-
-<img alt="Repository stars" src="https://img.shields.io/github/stars/jiscop85/smoke-and-fire-detection?style=flat-square&color=35C9E6"/>
-
-**Object detection · Real-time inference**
-
-</td>
-<td valign="top">
-
-### [OrbitalForge AI](https://github.com/jiscop85/orbitalforge-ai)
-
-Experimental research-software orchestration for AI, robotics, scientific data and remote sensing. Focus: quality gates and reproducibility.
-
-**AI agents · Research automation**
-
+<a href="https://github.com/jiscop85/Intelligent-Drone-Telemetry-System-v2"><img src="profile/telemetry.svg" width="100%" alt="Battery, temperature, speed and wind over one simulated flight with detected faults marked in orange. 640 of 640 injected faults caught, 2.8 percent false alarms, 0.3 percent after the take-off climb."></a>
+<h3><a href="https://github.com/jiscop85/Intelligent-Drone-Telemetry-System-v2">Intelligent Drone Telemetry</a></h3>
+<p>Streams flight data over MQTT to a live dashboard and a ROS 2 bridge, and flags faults with an isolation forest plus a learned operating envelope. A flight simulator drives the whole system without a drone.</p>
+<p><sub>Python, MQTT, ROS 2, PyQt6, scikit-learn. Measured on 10 unseen simulated flights, 30,000 samples. Most false alarms fall in the take-off climb.</sub></p>
 </td>
 </tr>
 </table>
 
-## Technical toolkit
+### More work
 
-<div align="center">
+| Project | What it does |
+| --- | --- |
+| [Agri-AI GEE Pro](https://github.com/jiscop85/Agri-AI-GEE-Pro) | Outlines farm fields in multi-season Sentinel-2 imagery with a residual attention U-Net, scored by IoU, Dice and boundary F1 |
+| [Satellite Intelligence](https://github.com/jiscop85/satellite_project_complete) | Land-cover classification and change detection, runnable end to end on synthetic satellite scenes |
+| [Fire & Smoke Detection](https://github.com/jiscop85/smoke-and-fire-detection) | YOLOv8 and Flask prototype that watches a webcam feed; not a certified safety system |
+| [OrbitalForge AI](https://github.com/jiscop85/orbitalforge-ai) | Experimental orchestration of research software, with quality gates before anything is accepted |
 
-**Languages & software engineering**  
-<img src="https://skillicons.dev/icons?i=py,cpp,ts,js,react,nodejs,git,linux&perline=8" alt="Python, C++, TypeScript, JavaScript, React, Node.js, Git, Linux"/>
+## Roadmap: from one joint to a humanoid
 
-**Machine learning & computer vision**  
-<img src="https://skillicons.dev/icons?i=pytorch,tensorflow,opencv,sklearn&perline=8" alt="PyTorch, TensorFlow, OpenCV, scikit-learn"/>
+A stage counts as finished only when it has produced its evidence. All robot work is simulation for now; none of it is a claim about hardware.
 
-**Systems & deployment**  
-<img src="https://skillicons.dev/icons?i=fastapi,flask,django,docker,kubernetes,postgres,mongodb,redis&perline=8" alt="FastAPI, Flask, Django, Docker, Kubernetes, PostgreSQL, MongoDB, Redis"/>
+| | Stage | Engineering work | Evidence it must produce | Status |
+| :-: | --- | --- | --- | --- |
+| 1 | **Smart joint** | Motor model, torque control, feedback | Tracking error, latency, limits | In development |
+| 2 | **Robotic leg** | Forward and inverse kinematics, contact | Workspace and stability tests | In development |
+| 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | In development |
+| 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [started](https://github.com/jiscop85/3D-Object-Pose-Estimation) |
+| 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
 
-</div>
+**AI for physics** runs alongside: numerical dynamics first, then physics-informed neural networks, inverse problems and differentiable simulation, each compared with a classical solver.
 
-Additional interests and tools: NumPy, pandas, Jupyter, Hugging Face, Ollama, Google Earth Engine, MAVSDK, MQTT.
+## Tools
 
-## Physical AI & AI for Physics research roadmap
+- **Languages:** Python, C++, TypeScript, JavaScript
+- **Learning and vision:** PyTorch, TensorFlow, scikit-learn, OpenCV, Hugging Face, Ollama
+- **Robotics and scientific computing:** ROS 2, MQTT, MAVSDK, NumPy, pandas, Jupyter, Google Earth Engine
+- **Services and data:** FastAPI, Flask, Django, React, Node.js, PostgreSQL, MongoDB, Redis
+- **Delivery:** Docker, Kubernetes, Git, Linux, GitHub Actions
 
-These are learning and implementation goals, not claims of completed hardware or research. The physics track includes differentiable simulation, physics-informed neural networks (PINNs), numerical dynamics, inverse problems, and scientific machine learning.
+<details>
+<summary><b>The banner is a simulation</b></summary>
+<br>
 
-| Stage | Planned engineering work | Evidence / milestone |
-| --- | --- | --- |
-| 01 · Smart joint | Motor model, torque control, feedback | Tracking error, latency, limits |
-| 02 · Robotic leg | Forward/inverse kinematics, contact | Workspace and stability tests |
-| 03 · Humanoid | Whole-body control, gait simulation | Reproducible gait and fall metrics |
-| 04 · Physical AI | Perception, policy learning, planning | Held-out scenarios and ablations |
-| 05 · Sim-to-real | System identification, robustness, safety | Controlled bench tests and documented failure modes |
+The robot follows an exact periodic solution of the linear inverted pendulum, the model behind many walking robots. With the centre of mass at height $z$ and the zero moment point at $p$,
 
-## GitHub activity
+```math
+\ddot{c} = \frac{g}{z}\,(c - p)
+```
 
-<div align="center">
-<a href="https://github.com/jiscop85?tab=overview"><img src="https://github-readme-stats.vercel.app/api?username=jiscop85&show_icons=true&hide_border=true&theme=github_dark&hide=contribs" alt="Public GitHub contribution statistics" height="165"/></a>
-<a href="https://github.com/jiscop85?tab=repositories"><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=jiscop85&layout=compact&hide_border=true&theme=github_dark" alt="Public repository language distribution" height="165"/></a>
-</div>
+and for step length $S$, step time $T$, half stance width $D$ and $\omega = \sqrt{g/z}$, the motion that repeats every step is
 
-> Public statistics are supplied by external display services and may be cached; language distribution is not an assessment of proficiency. See [GitHub achievements](https://github.com/jiscop85?tab=achievements) for actual awarded badges.
+```math
+x(t) = \frac{S}{2}\,\frac{\sinh \omega (t - T/2)}{\sinh (\omega T/2)}, \qquad y(t) = D\,\frac{\cosh \omega (t - T/2)}{\cosh (\omega T/2)}
+```
 
-## Collaboration
+Inverse kinematics turns that path into hip, knee and ankle angles, which become the animation. The diamond is the capture point $c + \dot{c}/\omega$: where the robot would have to put its foot to stop.
 
-Interested in open-source robotics, computer vision, autonomous systems, geospatial AI and research engineering. For contributions, reproducible issues, benchmarks, tests and documentation are especially welcome.
+The animation runs at half speed. Source: [`banner.py`](profile/banner.py). The project figures come from [`experiments.py`](profile/experiments.py) and [`cards.py`](profile/cards.py), and can be regenerated.
 
-[GitHub](https://github.com/jiscop85) · [LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320)
+</details>
+
+## Working together
+
+I am interested in open-source robotics, computer vision, autonomous systems and scientific machine learning. The most useful contributions to these projects are reproducible issues, benchmarks and tests. [LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320) is the best place to reach me.
