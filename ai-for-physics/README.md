@@ -1,6 +1,6 @@
 # AI for physics
 
-Four small, complete experiments in scientific machine learning. Each one asks the same two questions: how accurate is the learned model against an exact or high-accuracy reference, and does it beat the classical method for the same job? Sometimes the honest answer is no, and that is reported too.
+Five complete experiments in scientific machine learning. Each one asks the same two questions: how accurate is the learned model against an exact or high-accuracy reference, and does it beat the classical method for the same job? Sometimes the honest answer is no, and that is reported too.
 
 Everything runs on a laptop CPU, uses fixed seeds, and writes its numbers to [`results/`](results). The figures and the table below are drawn from those files.
 
@@ -10,6 +10,7 @@ Everything runs on a laptop CPU, uses fixed seeds, and writes its numbers to [`r
 | [2. Hamiltonian network](#2-hamiltonian-network) | 59× less energy error than a plain network | Learned from noisy data, with no equation given |
 | [3. Neural operator](#3-fourier-neural-operator) | 0.9 % error on new problems, on grids it never saw | In one dimension the spectral solver is still faster and more accurate |
 | [4. Differentiable simulator](#4-swing-up-through-a-differentiable-simulator) | Pole upright within 0.28° in 2.5 s | Plan confirmed by an independent integrator |
+| [5. Turbulent flow with a learned correction](#5-turbulent-flow-with-a-learned-correction) | Forecast holds 27 % longer on the same grid | Matches a second-order code on a 2.6 times finer grid, but a finer spectral grid is still cheaper |
 
 ## 1. Physics-informed network for the Burgers equation
 
@@ -88,6 +89,35 @@ The simulator of a cart and pole is ordinary code, written so that it can be dif
 
 Code: [`cartpole_swingup.py`](cartpole_swingup.py)
 
+## 5. Turbulent flow with a learned correction
+
+<img src="figures/flow.webp" width="100%" alt="Animation of vorticity: the true flow, the coarse solver, which breaks up into noise, and the coarse solver with a network, which follows the true flow longer.">
+
+Two-dimensional turbulence, driven by a steady force and followed on a periodic square ($\nu = 10^{-3}$, forcing $\sin 4y$, linear drag 0.1). A 64 × 64 grid cannot hold the smallest eddies, so the coarse solver slowly fills with noise and loses the flow. A small convolutional network adds a correction every 0.16 time units. It is trained *through* the solver, on 48 flows computed at 256 × 256, and tested on 16 new ones.
+
+The score is the time until the forecast's correlation with the true flow falls below 0.9, compared on the scales that every grid can represent.
+
+| Solver | Forecast holds for | Computing time per time unit |
+| --- | --- | --- |
+| Spectral, 64² | 4.27 ± 0.18 | 17 ms |
+| Spectral, 64², Leith turbulence model | 4.37 ± 0.18 | 23 ms |
+| **Spectral, 64², learned correction** | **5.44 ± 0.18** | **45 ms** |
+| Spectral, 80² | 5.38 ± 0.28 | 29 ms |
+| Spectral, 96² | 5.88 ± 0.24 | 51 ms |
+| Spectral, 128² | 8.04 ± 0.16 | 111 ms |
+
+**The network clearly helps, and still loses.** At the same accuracy, the plain spectral solver on a slightly finer grid (82²) needs only 0.7 to 0.8 times the computing time. Two complete runs gave the same forecast times to every digit shown, but speed ratios of 0.69 and 0.78, so read the timings as good to about 15 %. The table shows the first run.
+
+<img src="figures/flow_cost.svg" width="100%" alt="Forecast time against computing time. The learned solvers lie below the line of the classical solver.">
+
+**The verdict depends on the opponent.** The same network matches a second-order grid code at about 168², a grid 2.6 times finer in each direction. Compared only with that, it would look like a large win. Published speed-ups have been criticised for exactly this choice of baseline [McGreivy and Hakim 2024].
+
+**How much could a better network change?** If the correction cost nothing at all, the speed-up would be 1.8. That is the ceiling for this accuracy, so a faster implementation could tip the balance but not by much. In a side test, doubling the width of the network lowered its error over one interval by only 8 %, which suggests that much of what is lost is simply not in the coarse field any more.
+
+The trained networks are in [`results/`](results), so the comparison can be repeated without training. The 32 × 32 case is in the same file and tells the same story.
+
+Code: [`flow_closure.py`](flow_closure.py), solver in [`aiphys/flow2d.py`](aiphys/flow2d.py)
+
 ## Run it
 
 ```bash
@@ -97,18 +127,24 @@ python cartpole_swingup.py          # seconds
 python neural_operator.py           # a few minutes
 python hamiltonian_net.py           # a few minutes
 python burgers_pinn.py              # about half an hour on one core
+python flow_closure.py data         # high-resolution flows, about 45 minutes
+python flow_closure.py test         # comparison with the saved networks, about 10 minutes
+python flow_closure.py train --grid 64      # optional, about 50 minutes
 ```
 
-Add `--quick` for a short smoke run that writes nothing. Continuous integration runs the checks and the quick version of all four. Timings depend on the machine; errors should agree closely but not digit for digit across library versions.
+Add `--quick` to the first four for a short smoke run that writes nothing. Continuous integration runs the checks, including one new flow for the saved network, and those quick versions. Timings depend on the machine; errors should agree closely but not digit for digit across library versions.
 
 ## Limits
 
-All data are simulated. The problems are one-dimensional or low-dimensional and were chosen because the right answer is known. Network sizes and training settings were picked by hand, not tuned, for both the proposed models and the baselines. The cart-pole model has no friction, motor dynamics or sensor noise, and nothing here has run on hardware.
+All data are simulated. The problems have at most two space dimensions and were chosen because the right answer is known or can be computed. Network sizes and training settings were picked by hand, not tuned, for both the proposed models and the baselines. The cart-pole model has no friction, motor dynamics or sensor noise, and nothing here has run on hardware.
 
 ## References
 
 - M. Raissi, P. Perdikaris, G. E. Karniadakis, "Physics-informed neural networks", *Journal of Computational Physics* 378, 2019.
 - S. Greydanus, M. Dzamba, J. Yosinski, "Hamiltonian neural networks", *NeurIPS*, 2019.
 - Z. Li et al., "Fourier neural operator for parametric partial differential equations", *ICLR*, 2021.
+- D. Kochkov et al., "Machine learning–accelerated computational fluid dynamics", *PNAS* 118, 2021.
+- G. Dresdner et al., "Learning to correct spectral methods for simulating turbulent flows", *Transactions on Machine Learning Research*, 2023.
+- N. McGreivy, A. Hakim, "Weak baselines and reporting biases lead to overoptimism in machine learning for fluid-related partial differential equations", *Nature Machine Intelligence* 6, 2024.
 - J. D. Cole, "On a quasi-linear parabolic equation occurring in aerodynamics", *Quarterly of Applied Mathematics* 9, 1951.
 - E. Hopf, "The partial differential equation $u_t + u u_x = \mu u_{xx}$", *Communications on Pure and Applied Mathematics* 3, 1950.

@@ -16,8 +16,10 @@ sys.path.insert(0, str(ROOT))
 
 import burgers_pinn as bp  # noqa: E402
 import cartpole_swingup as cp  # noqa: E402
+import flow_closure as fc  # noqa: E402
 import hamiltonian_net as hn  # noqa: E402
 import neural_operator as no  # noqa: E402
+from aiphys import flow2d as fl  # noqa: E402
 from aiphys.burgers import NU, exact, finite_volume, spectral_periodic  # noqa: E402
 from aiphys.nets import init_mlp  # noqa: E402
 
@@ -132,11 +134,73 @@ def test_saved_swing_up_reaches_the_top_in_the_independent_integrator():
     assert abs(np.degrees(s[1] - np.pi)) < 1.0 and np.abs(np.array(r["path"])[:, 0]).max() <= cp.TRACK
 
 
+# ---------------------------------------------------------------- two-dimensional flow
+def test_flow_solver_reproduces_a_decaying_vortex_lattice(monkeypatch):
+    """Without forcing, w = 2 cos x cos y only decays: advection vanishes and the exact rate is 2 nu + drag."""
+    n = 32
+    x = np.arange(n) * 2 * np.pi / n
+    w0 = 2 * np.cos(x)[:, None] * np.cos(x)[None]
+    ops = list(fl.operators(n))
+    ops[5] = 0 * ops[5]
+    monkeypatch.setattr(fl, "operators", lambda m: ops)
+    w = jnp.fft.irfft2(fl.advance(jnp.fft.rfft2(jnp.array(w0)), n, 100, 0.02), (n, n))
+    assert np.allclose(w, w0 * np.exp(-(2 * fl.NU + fl.DRAG) * 2.0), atol=1e-10)
+
+
+def test_flow_time_stepping_is_fourth_order():
+    w = fl.random_flow(jax.random.PRNGKey(0), 32).astype(jnp.complex128)
+    ref = fl.advance(w, 32, 1600, 1.0 / 1600)
+    err = [float(jnp.abs(fl.advance(w, 32, k, 1.0 / k) - ref).max()) for k in (50, 100, 200)]
+    orders = np.log2(np.array(err[:-1]) / err[1:])
+    assert np.all((orders > 3.6) & (orders < 4.4))
+
+
+def test_energy_spectrum_adds_up_to_the_kinetic_energy():
+    w = fl.random_flow(jax.random.PRNGKey(1), 64)
+    u, v = fl.velocity(w, 64)
+    assert fl.energy_spectrum(w, 64).sum() == pytest.approx(float(0.5 * jnp.mean(u ** 2 + v ** 2)), rel=1e-3)
+
+
+def test_resampling_keeps_the_resolved_modes():
+    w = fl.random_flow(jax.random.PRNGKey(2), 64)
+    back = fl.resample(fl.resample(w, 64, 128), 128, 64)
+    assert np.allclose(back, w, atol=1e-3)
+    x64, x128 = jnp.fft.irfft2(w, (64, 64)), jnp.fft.irfft2(fl.resample(w, 64, 128), (128, 128))
+    assert np.allclose(x64, x128[::2, ::2], atol=1e-4)
+
+
+def test_correction_is_periodic_and_conserves_mean_vorticity():
+    net = fc.init(jax.random.PRNGKey(0), 8, 3)
+    w = fl.random_flow(jax.random.PRNGKey(3), 32)
+    out = fc.correct(net, w, 32)
+    assert abs(complex(out[0, 0] - w[0, 0])) < 1e-5
+    fast = fc.correct(net, w, 32, fc.conv3x3_fast)
+    assert np.allclose(out, fast, atol=1e-3)
+
+    def shifted(z):
+        return jnp.fft.rfft2(jnp.roll(jnp.fft.irfft2(z, (32, 32)), (5, 9), (0, 1)))
+    assert np.allclose(fc.correct(net, shifted(w), 32), shifted(out), atol=1e-2)
+
+
+def test_saved_network_improves_the_coarse_solver_on_a_new_flow():
+    """A fresh flow, from high-resolution solver to correction: one interval of 0.16 time units."""
+    w = fl.advance(fl.random_flow(jax.random.PRNGKey(99), 128), 128, 1500, 0.01)
+    w = fl.advance(fl.resample(w, 128, 256), 256, 200, 0.005)
+    truth = fl.resample(fl.advance(w, 256, 32, 0.005), 256, 64)
+    k = fl.steps_for(64, fc.SPAN)
+    plain = fl.advance(fl.resample(w, 256, 64), 64, k, fc.SPAN / k)
+    fixed = fc.correct(fc.load_net(64)[0], plain, 64)
+    assert float(jnp.linalg.norm(fixed - truth)) < 0.7 * float(jnp.linalg.norm(plain - truth))
+
+
 # ---------------------------------------------------------------- published numbers
 def test_published_results_support_the_readme():
     b, h, o = result("burgers_pinn"), result("hamiltonian_net"), result("neural_operator")
     assert b["pinn"]["relative_l2"] < 0.01 and b["finite_volume_1024"]["relative_l2"] < b["pinn"]["relative_l2"]
     s = h["summary"]
     assert s["hamiltonian"]["median_energy_error"] < s["plain"]["median_energy_error"] / 5
+    flow = {m["name"]: m for m in result("flow_closure")["methods"]}
+    assert flow["Learned 64"]["valid_time"] > flow["Classical 64"]["valid_time"] + 0.8
+    assert flow["Learned 64"]["speedup"] < 1 < flow["Learned 64"]["speedup_if_correction_were_free"]
     fno, cnn = (o["models"][k]["relative_error_by_grid"] for k in ("fno", "cnn"))
     assert fno["512"] < 1.2 * fno["64"] and cnn["512"] > 5 * cnn["64"]

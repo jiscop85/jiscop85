@@ -5,13 +5,14 @@
 import base64
 import json
 import math
+import re
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from cards import H, W, stats, wrap
-from style import AMBER, AMBER_HI, BG, CYAN, CYAN_HI, INK, INK2, LINE, f
+from style import AMBER, AMBER_HI, BG, CYAN, CYAN_HI, INK, INK2, LINE, f, font_css
 
 LAB = Path(__file__).resolve().parents[1] / "ai-for-physics"
 
@@ -152,10 +153,56 @@ def operator(r):
                 "An unseen starting profile, the exact solution at time 1, and the network's answer on top of it.")
 
 
+def flow_cost(r):
+    """Accuracy against computing cost for every method (wide figure for the project README)."""
+    w, h, L, R, T, B = 900, 470, 84, 30, 52, 74
+    ms = [m for m in r["methods"] if "ms_per_unit" in m]
+    lx = [math.log10(m["ms_per_unit"]) for m in ms]
+    x0, x1 = math.floor(min(lx) * 5) / 5 - .1, math.ceil(max(lx) * 5) / 5 + .1
+    y1 = math.ceil(max(m["valid_time"] for m in ms)) + .5
+
+    def P(m):
+        return (L + (w - L - R) * (math.log10(m["ms_per_unit"]) - x0) / (x1 - x0),
+                h - B - (h - T - B) * m["valid_time"] / y1)
+    body = ""
+    for v in range(0, int(y1) + 1, 2):
+        y = h - B - (h - T - B) * v / y1
+        body += f'<path d="M{L} {f(y)}H{w - R}" stroke="{LINE}"/>' + label(L - 12, y + 6, v, anchor="end")
+    for v in (3, 5, 10, 20, 50, 100, 200):
+        if x0 <= math.log10(v) <= x1:
+            x = L + (w - L - R) * (math.log10(v) - x0) / (x1 - x0)
+            body += label(x, h - B + 26, v, anchor="middle")
+    body += label((L + w - R) / 2, h - 18, "computing time per unit of flow time, one CPU core [ms]", INK2, 20, "middle")
+    body += label(24, 34, "time until the forecast loses the flow", INK2, 20)
+    cl = [m for m in ms if m["kind"] == "classical"]
+    body += line([P(m) for m in cl], CYAN, 2.4)
+
+    def mark(m, colour):
+        x, y = P(m)
+        e = (h - T - B) * m["standard_error"] / y1
+        return (f'<path d="M{f(x)} {f(y - e)}V{f(y + e)}" stroke="{colour}" stroke-width="2"/>'
+                f'<circle cx="{f(x)}" cy="{f(y)}" r="7" fill="{colour}" stroke="{BG}" stroke-width="2"/>')
+    for m in cl:
+        x, y = P(m)
+        body += mark(m, CYAN) + label(x - 10, y - 12, f'{m["grid"]}²', INK2, 18, "end")
+    for m in ms:
+        x, y = P(m)
+        if m["kind"] == "leith":
+            body += (f'<circle cx="{f(x)}" cy="{f(y)}" r="6" fill="{BG}" stroke="{CYAN}" stroke-width="2.4"/>'
+                     + label(x + 12, y + 22, f'{m["grid"]}² + Leith model', INK2, 18))
+        elif m["kind"] == "learned":
+            body += mark(m, AMBER_HI) + label(x + 14, y + 22, f'{m["grid"]}² + network', INK, 20)
+    text = re.sub(r"<[^>]+>", " ", body)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img"><title>Forecast time against '
+            f'computing cost</title><style>{font_css(text)}</style><rect width="{w}" height="{h}" rx="12" '
+            f'fill="{BG}"/>{body}</svg>')
+
+
 if __name__ == "__main__":
     (LAB / "figures").mkdir(exist_ok=True)
     for name, fn, src in (("cartpole", cartpole, "cartpole_swingup"), ("hamiltonian", hamiltonian, "hamiltonian_net"),
-                          ("burgers", burgers, "burgers_pinn"), ("operator", operator, "neural_operator")):
+                          ("burgers", burgers, "burgers_pinn"), ("operator", operator, "neural_operator"),
+                          ("flow_cost", flow_cost, "flow_closure")):
         if not (LAB / "results" / f"{src}.json").exists():
             print("missing", src)
             continue

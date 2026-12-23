@@ -25,7 +25,13 @@ I build the software between a sensor and an action: perception, state estimatio
 
 ## AI for physics
 
-Learned models of physical systems, each compared with an exact solution and with the classical method for the same job. All four live in [`ai-for-physics`](ai-for-physics), run on a laptop CPU, and report where the classical method still wins.
+Learned models of physical systems, each compared with an exact solution and with the classical method for the same job. All five live in [`ai-for-physics`](ai-for-physics), run on a laptop CPU, and report where the classical method still wins.
+
+<a href="ai-for-physics/README.md#5-turbulent-flow-with-a-learned-correction"><img src="ai-for-physics/figures/flow.webp" width="100%" alt="Animation of a turbulent flow: the true flow, the coarse solver, which breaks up into noise, and the coarse solver with a network, which follows the true flow longer."></a>
+
+### [Turbulent flow with a learned correction](ai-for-physics/README.md#5-turbulent-flow-with-a-learned-correction)
+
+A small network, trained through the solver, repairs what a coarse grid cannot see. The forecast holds 27 % longer and matches a standard second-order code on a grid 2.6 times finer. Against a well-chosen spectral solver at equal computing time it still loses, and the project shows exactly by how much.
 
 <table>
 <tr>
@@ -75,7 +81,7 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [started](https://github.com/jiscop85/3D-Object-Pose-Estimation) |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
 
-**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator and differentiable simulation are [done in one dimension](ai-for-physics). Next: two-dimensional flow, where learned solvers have a real chance to pay off, and learned friction models for the smart joint.
+**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation and two-dimensional turbulence are [done](ai-for-physics). Next: learned friction models for the smart joint, where no exact equation exists to compete with.
 
 ## Tools
 
