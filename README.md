@@ -1,10 +1,10 @@
 <a href="profile/banner.py"><img src="profile/banner.svg" width="100%" alt="Arash Javadifar, Robotics and Physical AI. A simulated humanoid walks to the right; a plan view below shows its footprints, zero moment points and centre-of-mass path."></a>
 
-I build the software between a sensor and an action: perception, state estimation, simulation and control. I care most about work that can be checked: the two projects featured below come with tests, continuous integration and measured errors.
+I build the software between a sensor and an action: perception, state estimation, simulation and control. I care most about work that can be checked: the projects featured below come with tests, continuous integration and errors measured against a known answer.
 
-**[LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320)** &nbsp;&nbsp; **[All repositories](https://github.com/jiscop85?tab=repositories)**
+**[LinkedIn](https://www.linkedin.com/in/arash-javadifar-abba67320)** &nbsp;&nbsp; **[AI for physics](ai-for-physics)** &nbsp;&nbsp; **[All repositories](https://github.com/jiscop85?tab=repositories)**
 
-## Featured projects
+## Robotics and perception
 
 <table>
 <tr>
@@ -19,6 +19,37 @@ I build the software between a sensor and an action: perception, state estimatio
 <h3><a href="https://github.com/jiscop85/Intelligent-Drone-Telemetry-System-v2">Intelligent Drone Telemetry</a></h3>
 <p>Streams flight data over MQTT to a live dashboard and a ROS 2 bridge, and flags faults with an isolation forest plus a learned operating envelope. A flight simulator drives the whole system without a drone.</p>
 <p><sub>Python, MQTT, ROS 2, PyQt6, scikit-learn. Measured on 10 unseen simulated flights, 30,000 samples. Most false alarms fall in the take-off climb.</sub></p>
+</td>
+</tr>
+</table>
+
+## AI for physics
+
+Learned models of physical systems, each compared with an exact solution and with the classical method for the same job. All four live in [`ai-for-physics`](ai-for-physics), run on a laptop CPU, and report where the classical method still wins.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="ai-for-physics/README.md#4-swing-up-through-a-differentiable-simulator"><img src="ai-for-physics/figures/cartpole.svg" width="100%" alt="Animation: a cart swings a hanging pole upright in 2.5 seconds, balances it and recovers from a push."></a>
+<h3><a href="ai-for-physics/README.md#4-swing-up-through-a-differentiable-simulator">Differentiable simulator</a></h3>
+<p>Gradients flow through the simulator into every motor command, which gives a swing-up plan and the controller that then balances the pole. An independent integrator confirms the plan.</p>
+</td>
+<td width="50%" valign="top">
+<a href="ai-for-physics/README.md#2-hamiltonian-network"><img src="ai-for-physics/figures/hamiltonian.svg" width="100%" alt="Phase portrait of a pendulum: the plain network spirals away from the true orbit, the Hamiltonian network stays on it."></a>
+<h3><a href="ai-for-physics/README.md#2-hamiltonian-network">Hamiltonian network</a></h3>
+<p>Learns an energy function from noisy data instead of the motion itself, so energy cannot leak. A plain network of equal size drifts, even though its one-step error is slightly lower.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="ai-for-physics/README.md#1-physics-informed-network-for-the-burgers-equation"><img src="ai-for-physics/figures/burgers.svg" width="100%" alt="Exact solution of the Burgers equation over time, and the network solution on top of the exact profile at time 0.99."></a>
+<h3><a href="ai-for-physics/README.md#1-physics-informed-network-for-the-burgers-equation">Physics-informed network</a></h3>
+<p>Solves the Burgers equation from the equation alone, then recovers an unknown viscosity from noisy measurements. The classical solver remains more accurate and far faster.</p>
+</td>
+<td width="50%" valign="top">
+<a href="ai-for-physics/README.md#3-fourier-neural-operator"><img src="ai-for-physics/figures/operator.svg" width="100%" alt="An unseen starting profile, the exact solution at time 1, and the network answer on top of it."></a>
+<h3><a href="ai-for-physics/README.md#3-fourier-neural-operator">Neural operator</a></h3>
+<p>Learns the map from any starting profile to its solution, and keeps its accuracy on grids eight times finer than it was trained on, where a convolutional network fails.</p>
 </td>
 </tr>
 </table>
@@ -44,13 +75,13 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [started](https://github.com/jiscop85/3D-Object-Pose-Estimation) |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
 
-**AI for physics** runs alongside: numerical dynamics first, then physics-informed neural networks, inverse problems and differentiable simulation, each compared with a classical solver.
+**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator and differentiable simulation are [done in one dimension](ai-for-physics). Next: two-dimensional flow, where learned solvers have a real chance to pay off, and learned friction models for the smart joint.
 
 ## Tools
 
 - **Languages:** Python, C++, TypeScript, JavaScript
-- **Learning and vision:** PyTorch, TensorFlow, scikit-learn, OpenCV, Hugging Face, Ollama
-- **Robotics and scientific computing:** ROS 2, MQTT, MAVSDK, NumPy, pandas, Jupyter, Google Earth Engine
+- **Learning and vision:** PyTorch, TensorFlow, JAX, scikit-learn, OpenCV, Hugging Face, Ollama
+- **Robotics and scientific computing:** ROS 2, MQTT, MAVSDK, NumPy, SciPy, pandas, Jupyter, Google Earth Engine
 - **Services and data:** FastAPI, Flask, Django, React, Node.js, PostgreSQL, MongoDB, Redis
 - **Delivery:** Docker, Kubernetes, Git, Linux, GitHub Actions
 
@@ -72,7 +103,7 @@ x(t) = \frac{S}{2}\,\frac{\sinh \omega (t - T/2)}{\sinh (\omega T/2)}, \qquad y(
 
 Inverse kinematics turns that path into hip, knee and ankle angles, which become the animation. The diamond is the capture point $c + \dot{c}/\omega$: where the robot would have to put its foot to stop.
 
-The animation runs at half speed. Source: [`banner.py`](profile/banner.py). The project figures come from [`experiments.py`](profile/experiments.py) and [`cards.py`](profile/cards.py), and can be regenerated.
+The animation runs at half speed. Source: [`banner.py`](profile/banner.py). The project figures are drawn from measured results by the scripts in [`profile`](profile), and can be regenerated.
 
 </details>
 

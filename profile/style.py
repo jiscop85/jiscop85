@@ -25,7 +25,7 @@ def font_css(text):
         font.flavor = "woff2"
         buf = io.BytesIO()
         font.save(buf)
-        css += (f"@font-face{{font-family:B;font-weight:{weight};src:url(data:font/woff2;base64,"
+        css += (f"@font-face{{font-family:B;font-display:swap;font-weight:{weight};src:url(data:font/woff2;base64,"
                 f"{base64.b64encode(buf.getvalue()).decode()})format('woff2')}}")
     return css + "text{font-family:B,'Segoe UI',system-ui,sans-serif;font-weight:500}"
 

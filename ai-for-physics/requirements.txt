@@ -1,0 +1,4 @@
+jax>=0.7
+optax>=0.2.5
+numpy>=2
+scipy>=1.14
