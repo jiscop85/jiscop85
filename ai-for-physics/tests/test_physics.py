@@ -17,8 +17,10 @@ sys.path.insert(0, str(ROOT))
 import burgers_pinn as bp  # noqa: E402
 import cartpole_swingup as cp  # noqa: E402
 import flow_closure as fc  # noqa: E402
+import friction_learning as fr  # noqa: E402
 import hamiltonian_net as hn  # noqa: E402
 import neural_operator as no  # noqa: E402
+from aiphys import actuator as ac  # noqa: E402
 from aiphys import flow2d as fl  # noqa: E402
 from aiphys.burgers import NU, exact, finite_volume, spectral_periodic  # noqa: E402
 from aiphys.nets import init_mlp  # noqa: E402
@@ -193,6 +195,67 @@ def test_saved_network_improves_the_coarse_solver_on_a_new_flow():
     assert float(jnp.linalg.norm(fixed - truth)) < 0.7 * float(jnp.linalg.norm(plain - truth))
 
 
+# ---------------------------------------------------------------- servo friction
+def servo_log(n=400, on=1.0, warmth=0.0):
+    """An invented recording: a pendulum follows a sine for 1.5 s, then the motor is switched off."""
+    t = np.arange(n) * .005
+    log = {"goal_position": 1.2 * np.sin(3 * t), "torque_enable": np.where(t < 1.5, on, 0.0), "position": 0 * t + .3,
+           "used": 0 * t + 1, "speed0": .5, "gain": 6.9, "damping": .0115, "max_duty": .99, "volts": 12.,
+           "warmth": warmth, "inertia": .0036, "weight": .24}
+    return {k: np.asarray(v, float)[None] for k, v in log.items()}
+
+
+def test_servo_simulator_equals_a_plain_loop():
+    """The equations of the published model M6, written a second time without JAX."""
+    p, g = fr.PUBLISHED["m6"][1], {k: v[0] for k, v in servo_log().items()}
+    q, w, out = .3, .5, []
+    goal = np.asarray(ac.delayed(g["goal_position"], p["command_delay"]))
+    for k in range(len(goal)):
+        out.append(q)
+        gap = goal[k] - q
+        gap = 0 if abs(gap) < ac.DEADBAND else gap - np.sign(gap) * ac.DEADBAND
+        duty = np.clip(gap * g["gain"] * p["error_gain_ratio"] - g["damping"] * p["kd_ratio"] * w, -.99, .99)
+        motor = p["kt"] * (12 * duty * g["torque_enable"][k] - p["kt_emf"] * w) / p["R"]
+        load = -g["weight"] * np.sin(q + p["q_offset"])
+        still = np.exp(-abs(w / p["dtheta_stribeck"]) ** p["alpha"])
+        limit = p["friction_base"] + p["friction_viscous"] * abs(w) + still * p["friction_stribeck"]
+        limit += abs(load * p["load_friction_external"] - motor * p["load_friction_motor"])
+        limit += still * abs(load * p["load_friction_external_stribeck"] - motor * p["load_friction_motor_stribeck"])
+        if np.sign(load) != np.sign(motor):
+            limit += still * (p["load_friction_external_quad"] * load ** 2 if abs(load) < abs(motor)
+                              else p["load_friction_motor_quad"] * motor ** 2)
+        inertia = g["inertia"] + p["armature"]
+        stop = inertia / .005 * w + motor + load
+        w += .005 / inertia * (motor + load - np.sign(stop) * min(abs(stop), limit))
+        q += .005 * w
+    assert np.abs(np.asarray(ac.simulate(p, servo_log()))[0] - out).max() < 1e-7
+
+
+def test_learned_friction_is_mirror_symmetric_and_only_resists():
+    p = {**fr.load_models(1, fr.BEST)[0], "q_offset": 0.0}
+    log = servo_log(warmth=.7)
+    mirrored = {**log, **{k: -log[k] for k in ("goal_position", "position", "speed0")}}
+    model = fr.VARIANTS["network friction + torque"]["model"]
+    assert np.allclose(ac.simulate(p, log, **model), -ac.simulate(p, mirrored, **model), atol=1e-9)
+    x = jax.random.normal(jax.random.PRNGKey(0), (500, 5))
+    assert (fr.network_friction(p, *x.T[:3], jnp.sign(x[:, 3]), x[:, 4]) >= 0).all()
+
+
+def test_joint_sticks_when_friction_is_larger_than_the_load():
+    log = {**servo_log(on=0.0), "speed0": np.zeros(1)}
+    p = {**fr.START, "kt": .7, "friction_base": .1}
+    assert np.ptp(ac.simulate(p, log)) < 1e-5                                           # 0.24 sin(0.3) = 0.071 Nm
+    assert np.ptp(ac.simulate({**p, "friction_base": .05}, log)) > .05
+
+
+def test_held_out_recordings_are_not_used_for_training():
+    info = {"kp": np.array([40, 120, 160, 120, 80]), "load": np.array([.1, .1, .45, .45, .2])}
+    for test in ("gain", "load"):
+        train, held_out = fr.split(info, test)
+        assert not (train & held_out).any() and not train[info["kp"] == 120].any()
+    assert held_out.tolist() == [False, False, True, False, False]
+
+
 # ---------------------------------------------------------------- published numbers
 def test_published_results_support_the_readme():
     b, h, o = result("burgers_pinn"), result("hamiltonian_net"), result("neural_operator")
@@ -202,5 +265,11 @@ def test_published_results_support_the_readme():
     flow = {m["name"]: m for m in result("flow_closure")["methods"]}
     assert flow["Learned 64"]["valid_time"] > flow["Classical 64"]["valid_time"] + 0.8
     assert flow["Learned 64"]["speedup"] < 1 < flow["Learned 64"]["speedup_if_correction_were_free"]
+    friction = result("friction_learning")["tests"]["gain"]
+    assert [round(x, 1) for x in friction["methods"]["published M6"]["by_output"]] == [17.1, 12.1, 15.7]
+    against = [g for g in friction["gain"] if g["to"] == fr.BEST]
+    assert len(against) == 6 and all(g["interval"][0] > 0 for g in against)      # better than every classical model
+    mean = {k: v["all"] for k, v in friction["methods"].items()}
+    assert mean[fr.BEST] < mean[fr.BASE] < mean["published M3"] == min(v for k, v in mean.items() if "published" in k)
     fno, cnn = (o["models"][k]["relative_error_by_grid"] for k in ("fno", "cnn"))
     assert fno["512"] < 1.2 * fno["64"] and cnn["512"] > 5 * cnn["64"]

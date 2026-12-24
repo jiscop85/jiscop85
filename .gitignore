@@ -1,3 +1,4 @@
 __pycache__/
 *.pyc
 flow_data/
+friction_data/
