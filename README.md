@@ -6,6 +6,12 @@ I build the software between a sensor and an action: perception, state estimatio
 
 ## Robotics and perception
 
+<a href="https://github.com/jiscop85/ros2-pick-and-place"><img src="https://raw.githubusercontent.com/jiscop85/ros2-pick-and-place/main/docs/run.webp" width="100%" alt="Animation: a six-axis arm carries three parts over a wall. A grasp fails, a part is lost on the way, and the arm repairs both."></a>
+
+### [ROS 2 pick and place that recovers from its own failures](https://github.com/jiscop85/ros2-pick-and-place)
+
+A six-axis arm brings three parts over a wall while grasps fail, parts slip and motions are aborted. With every kind of fault at 10 %, a fixed script completes 5.6 % of the runs and the behaviour tree 94.8 %, measured in 21,000 simulated runs without a collision. C++17, ROS 2 Jazzy, tested in CI as a complete system.
+
 <table>
 <tr>
 <td width="50%" valign="top">
@@ -25,7 +31,19 @@ I build the software between a sensor and an action: perception, state estimatio
 
 ## AI for physics
 
-Learned models of physical systems, each compared with an exact solution and with the classical method for the same job. All five live in [`ai-for-physics`](ai-for-physics), run on a laptop CPU, and report where the classical method still wins.
+Learned models of physical systems, each compared with an exact solution and with the classical method for the same job. All six live in [`ai-for-physics`](ai-for-physics), run on a laptop CPU, and report where the classical method still wins.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="ai-for-physics/README.md#6-friction-of-a-real-servo-motor"><img src="ai-for-physics/figures/friction.svg" width="100%" alt="Measured angle of a pendulum on a servo motor for the same command at 38 and 52 degrees. Position error 14.4 milliradians for the best published model, 10.9 for the learned one."></a>
+</td>
+<td width="50%" valign="top">
+<h3><a href="ai-for-physics/README.md#6-friction-of-a-real-servo-motor">Friction of a real servo motor</a></h3>
+<p>489 recordings of real hardware, compared with published friction models. Knowing the motor temperature lowers the best position error by 14 %, and a small network inside the friction law makes it 24 %. A network without the friction law does worse than those models.</p>
+</td>
+</tr>
+</table>
 
 <a href="ai-for-physics/README.md#5-turbulent-flow-with-a-learned-correction"><img src="ai-for-physics/figures/flow.webp" width="100%" alt="Animation of a turbulent flow: the true flow, the coarse solver, which breaks up into noise, and the coarse solver with a network, which follows the true flow longer."></a>
 
@@ -81,7 +99,7 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [started](https://github.com/jiscop85/3D-Object-Pose-Estimation) |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
 
-**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation and two-dimensional turbulence are [done](ai-for-physics). Next: learned friction models for the smart joint, where no exact equation exists to compete with.
+**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation, two-dimensional turbulence and learned friction of a real servo motor are [done](ai-for-physics). Next: the learned friction model inside a controller, to see whether better prediction also gives better motion.
 
 ## Tools
 
