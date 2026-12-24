@@ -12,11 +12,17 @@ I build the software between a sensor and an action: perception, state estimatio
 
 A six-axis arm finds three parts with a colour and depth camera, 0.4 mm median error, and brings them over a wall while parts slip and motions are aborted. With every kind of fault at 10 %, a fixed script completes 5.6 % of the runs and the behaviour tree 94.6 %. Measured in 28,500 simulated runs without a collision. C++17, ROS 2 Jazzy, tested in CI as a complete system.
 
+<a href="https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark"><img src="https://raw.githubusercontent.com/jiscop85/3D-Object-Pose-Estimation/main/benchmark/figures/examples.jpg" width="100%" alt="Four generated scenes with machine parts, and below them the outlines of the poses found by the best method. In the third scene one outline is wrong: a part that is not in the set was taken for a flange."></a>
+
+### [Benchmark for detection, segmentation and 6D pose](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark)
+
+Five methods on 300 test scenes, with metrics checked against the BOP and COCO reference code. The best one renders the pose its network found, compares it with the depth image and searches again where they disagree: average recall 0.855, against 0.799 for the strongest classical method, in half the time. PyTorch, C++17, OpenCV and ONNX Runtime. CI fails when a score drops. All images are synthetic.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 <a href="https://github.com/jiscop85/3D-Object-Pose-Estimation"><img src="profile/pose.svg" width="100%" alt="Three markers seen at different angles with the estimated 3D cube drawn on each. 500 of 500 test views detected, median error 0.76 degrees and 6.3 mm."></a>
-<h3><a href="https://github.com/jiscop85/3D-Object-Pose-Estimation">3D Object Pose Estimation</a></h3>
+<h3><a href="https://github.com/jiscop85/3D-Object-Pose-Estimation">Object pose from markers</a></h3>
 <p>Finds the full position and orientation of an object from a single camera image, using ArUco markers and perspective-n-point. A human-pose module, a FastAPI backend and a React interface sit around it.</p>
 <p><sub>Python, OpenCV, FastAPI, React. Measured on 500 synthetic views, 0.3 to 1.0 m away, tilted up to 60°, 50 mm marker.</sub></p>
 </td>
@@ -96,7 +102,7 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 1 | **Smart joint** | Motor model, torque control, feedback | Tracking error, latency, limits | In development |
 | 2 | **Robotic leg** | Forward and inverse kinematics, contact | Workspace and stability tests | In development |
 | 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | In development |
-| 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [started](https://github.com/jiscop85/3D-Object-Pose-Estimation) |
+| 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [measured](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark) on synthetic scenes |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
 
 **AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation, two-dimensional turbulence and learned friction of a real servo motor are [done](ai-for-physics). Next: the learned friction model inside a controller, to see whether better prediction also gives better motion.
