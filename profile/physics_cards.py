@@ -1,4 +1,4 @@
-"""Figures for the four AI-for-physics projects, drawn from ai-for-physics/results/*.json.
+"""Figures for the AI-for-physics projects, drawn from ai-for-physics/results/*.json.
 
     python profile/physics_cards.py         ->  ai-for-physics/figures/*.svg
 """
@@ -198,11 +198,76 @@ def flow_cost(r):
             f'fill="{BG}"/>{body}</svg>')
 
 
+def friction(r):
+    """The same command, cold and warm: what the real motor did."""
+    x = r["examples"]
+    q = -np.array(x["measured"])
+    n, x0, y0, w, h = 180, 58, 40, W - 88, 232                               # the first 3.6 s [20 ms]
+    top, low = q[:, :n].max() + .08, q[:, :n].min() - .08
+
+    def P(k, v):
+        return x0 + w * k / (n - 1), y0 + h * (top - v) / (top - low)
+    body = ""
+    for v in (0, .5, 1):
+        y = P(0, v)[1]
+        body += f'<path d="M{x0} {f(y)}H{x0 + w}" stroke="{LINE}"/>' + label(x0 - 10, y + 6, f"{v:g}", anchor="end")
+    for t in (1, 2, 3):
+        body += label(P(t / .02, 0)[0], y0 + h + 24, f"{t} s", anchor="middle")
+    for i, colour in enumerate((CYAN_HI, AMBER_HI)):
+        body += line([P(k, q[i, k]) for k in range(n)], colour, 3)
+        body += f'<path d="M{W - 176} {66 + 28 * i}h22" stroke="{colour}" stroke-width="3"/>'
+        body += label(W - 146, 72 + 28 * i, f'motor at {x["temperature"][i]:.0f} °C')
+    body += label(24, 24, "measured angle [rad], same command twice", INK2, 18)
+    m = r["tests"]["gain"]["methods"]
+    old, new = min(v["all"] for k, v in m.items() if k.startswith("published")), m["network friction + torque, temperature"]["all"]
+    body += stats([(f"{old:.1f} mrad", "best published model"), (f"{new:.1f} mrad", "learned, temperature"),
+                   (f'{r["tests"]["gain"]["recordings"]}', "unseen recordings")])
+    high, back = q.max(1), -q.min(1)
+    return wrap(body, "Learned friction of a real servo motor",
+                f"Measured angle of a pendulum on a servo motor for the same command at two temperatures. The cold motor "
+                f"lifts it to {high[0]:.2f} rad and it swings back past zero by {back[0]:.2f} rad; the warm motor lifts it "
+                f"to {high[1]:.2f} rad and it swings back by {back[1]:.2f} rad. Mean error on unseen recordings: "
+                f"{old:.1f} mrad for the best published model, {new:.1f} for the learned one.")
+
+
+FRICTION_ROWS = (("network without friction law, temperature", "Network without friction law"),
+                 ("published M6", "Published model M6"), ("published M3", "Published model M3"),
+                 ("network friction + torque", "Learned friction"), ("M3, temperature", "M3 + temperature"),
+                 ("M6, temperature", "M6 + temperature"),
+                 ("network friction + torque, temperature", "Learned friction + temperature"))
+
+
+def friction_methods(r):
+    """Error on the unseen gain: mean as a bar, the three motor outputs as points."""
+    m = r["tests"]["gain"]["methods"]
+    w, L, R, T, step, top = 900, 316, 70, 62, 50, 20
+    h = T + step * len(FRICTION_ROWS) + 56
+
+    def X(v):
+        return L + (w - L - R) * v / top
+    body = label(24, 34, "mean position error on an unseen gain [mrad]; points: the three motor outputs", INK2, 20)
+    for v in range(0, top + 1, 5):
+        body += f'<path d="M{f(X(v))} {T}V{h - 50}" stroke="{LINE}"/>' + label(X(v), h - 22, v, anchor="middle")
+    for i, (key, name) in enumerate(FRICTION_ROWS):
+        y, colour = T + step * (i + .5), AMBER if "etwork" in key else CYAN
+        body += label(24, y + 7, name, INK, 20)
+        body += f'<path d="M{L} {f(y - 12)}H{f(X(m[key]["all"]) - 4)}q4 0 4 4v16q0 4 -4 4H{L}Z" fill="{colour}"/>'
+        body += "".join(f'<circle cx="{f(X(v))}" cy="{f(y)}" r="5" fill="{INK}" stroke="{BG}" stroke-width="2"/>'
+                        for v in m[key]["by_output"])
+        body += label(max(X(v) for v in (m[key]["all"], *m[key]["by_output"])) + 14, y + 7, f'{m[key]["all"]:.1f}',
+                      INK, 20)
+    text = re.sub(r"<[^>]+>", " ", body)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img"><title>Position error of seven '
+            f'friction models</title><style>{font_css(text)}</style><rect width="{w}" height="{h}" rx="12" '
+            f'fill="{BG}"/>{body}</svg>')
+
+
 if __name__ == "__main__":
     (LAB / "figures").mkdir(exist_ok=True)
     for name, fn, src in (("cartpole", cartpole, "cartpole_swingup"), ("hamiltonian", hamiltonian, "hamiltonian_net"),
                           ("burgers", burgers, "burgers_pinn"), ("operator", operator, "neural_operator"),
-                          ("flow_cost", flow_cost, "flow_closure")):
+                          ("flow_cost", flow_cost, "flow_closure"), ("friction", friction, "friction_learning"),
+                          ("friction_methods", friction_methods, "friction_learning")):
         if not (LAB / "results" / f"{src}.json").exists():
             print("missing", src)
             continue
