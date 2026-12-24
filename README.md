@@ -6,11 +6,11 @@ I build the software between a sensor and an action: perception, state estimatio
 
 ## Robotics and perception
 
-<a href="https://github.com/jiscop85/ros2-pick-and-place"><img src="https://raw.githubusercontent.com/jiscop85/ros2-pick-and-place/main/docs/run.webp" width="100%" alt="Animation: a six-axis arm carries three parts over a wall. A grasp fails, a part is lost on the way, and the arm repairs both."></a>
+<a href="https://github.com/jiscop85/ros2-pick-and-place"><img src="https://raw.githubusercontent.com/jiscop85/ros2-pick-and-place/main/docs/run.webp" width="100%" alt="Animation: a six-axis arm carries three parts over a wall, with the picture of its camera in a corner. Every part is lost once on the way, and the arm picks it up again."></a>
 
 ### [ROS 2 pick and place that recovers from its own failures](https://github.com/jiscop85/ros2-pick-and-place)
 
-A six-axis arm brings three parts over a wall while grasps fail, parts slip and motions are aborted. With every kind of fault at 10 %, a fixed script completes 5.6 % of the runs and the behaviour tree 94.8 %, measured in 21,000 simulated runs without a collision. C++17, ROS 2 Jazzy, tested in CI as a complete system.
+A six-axis arm finds three parts with a colour and depth camera, 0.4 mm median error, and brings them over a wall while parts slip and motions are aborted. With every kind of fault at 10 %, a fixed script completes 5.6 % of the runs and the behaviour tree 94.6 %. Measured in 28,500 simulated runs without a collision. C++17, ROS 2 Jazzy, tested in CI as a complete system.
 
 <table>
 <tr>
