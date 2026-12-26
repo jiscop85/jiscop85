@@ -12,6 +12,18 @@ I build the software between a sensor and an action: perception, state estimatio
 
 A six-axis arm finds three parts with a colour and depth camera, 0.4 mm median error, and brings them over a wall while parts slip and motions are aborted. With every kind of fault at 10 %, a fixed script completes 5.6 % of the runs and the behaviour tree 94.6 %. Measured in 28,500 simulated runs without a collision. C++17, ROS 2 Jazzy, tested in CI as a complete system.
 
+<a href="https://github.com/jiscop85/sim-to-real-digital-twin"><img src="https://raw.githubusercontent.com/jiscop85/sim-to-real-digital-twin/main/docs/demo.webp" width="100%" alt="Left: a recorded servo swings a pendulum, its digital twin follows and finds the payload. Right: a four-legged robot walks in simulation."></a>
+
+### [Sim-to-real and digital twin](https://github.com/jiscop85/sim-to-real-digital-twin)
+
+A digital twin of a real servo predicts 137 held-out recordings to 11 to 14 mrad, against 26 to 30 for a spring and damper, and finds the mass on the arm to 6.7 g without a force sensor. A walking controller trained with it keeps the right speed in 55 % of the runs in unseen simulated worlds, against 21 to 29 % without the twin or without variation. The recordings are real, the walking robot is simulated. C++17, MuJoCo.
+
+<a href="https://github.com/jiscop85/depthmind"><img src="https://raw.githubusercontent.com/jiscop85/depthmind/main/docs/demo.webp" width="100%" alt="Two photos of a motorcycle become a depth map and then a 3D scene that turns."></a>
+
+### [depthmind: measure in 3D with a webcam or phone](https://github.com/jiscop85/depthmind)
+
+Two or more ordinary photos become a depth map in metres, and every measurement states its own error. On a real reference scene, half of the measured pixels are within 0.3 %. Runs in the browser, with guided calibration and a phone connected by QR code. Tested in CI on Windows and Linux.
+
 <a href="https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark"><img src="https://raw.githubusercontent.com/jiscop85/3D-Object-Pose-Estimation/main/benchmark/figures/examples.jpg" width="100%" alt="Four generated scenes with machine parts, and below them the outlines of the poses found by the best method. In the third scene one outline is wrong: a part that is not in the set was taken for a flange."></a>
 
 ### [Benchmark for detection, segmentation and 6D pose](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark)
@@ -103,9 +115,9 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 2 | **Robotic leg** | Forward and inverse kinematics, contact | Workspace and stability tests | In development |
 | 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | In development |
 | 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [measured](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark) on synthetic scenes |
-| 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | Planned |
+| 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | [Motor twin](https://github.com/jiscop85/sim-to-real-digital-twin) checked on real recordings, robot only in simulation |
 
-**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation, two-dimensional turbulence and learned friction of a real servo motor are [done](ai-for-physics). Next: the learned friction model inside a controller, to see whether better prediction also gives better motion.
+**AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation, two-dimensional turbulence and learned friction of a real servo motor are [done](ai-for-physics). The friction model is now part of a [digital twin](https://github.com/jiscop85/sim-to-real-digital-twin), where better prediction also gave better walking in simulation.
 
 ## Tools
 
