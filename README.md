@@ -6,6 +6,12 @@ I build the software between a sensor and an action: perception, state estimatio
 
 ## Robotics and perception
 
+<a href="https://github.com/jiscop85/mobile-manipulation"><img src="https://raw.githubusercontent.com/jiscop85/mobile-manipulation/main/docs/demo.webp" width="100%" alt="A mobile robot explores a simulated home with four rooms, finds a red mug, picks it up and puts it next to a teapot. On the right: its camera picture with labels, and the map it draws."></a>
+
+### [Mobile manipulation in unknown homes](https://github.com/jiscop85/mobile-manipulation)
+
+A mobile robot gets one sentence, such as "Put the red mug next to the teapot", in a home it has never seen. It explores, builds a map, finds both objects, plans a grasp and delivers. It completes 29 of 40 missions in homes that were not used for development, with a median position error of 1 cm. Without scan matching it completes none. Simulation only. C++17 core for mapping, planning and grasping, Python, MuJoCo.
+
 <a href="https://github.com/jiscop85/ros2-pick-and-place"><img src="https://raw.githubusercontent.com/jiscop85/ros2-pick-and-place/main/docs/run.webp" width="100%" alt="Animation: a six-axis arm carries three parts over a wall, with the picture of its camera in a corner. Every part is lost once on the way, and the arm picks it up again."></a>
 
 ### [ROS 2 pick and place that recovers from its own failures](https://github.com/jiscop85/ros2-pick-and-place)
@@ -114,7 +120,7 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | 1 | **Smart joint** | Motor model, torque control, feedback | Tracking error, latency, limits | In development |
 | 2 | **Robotic leg** | Forward and inverse kinematics, contact | Workspace and stability tests | In development |
 | 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | In development |
-| 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [measured](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark) on synthetic scenes |
+| 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [measured](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark) on synthetic scenes, [mobile manipulation](https://github.com/jiscop85/mobile-manipulation) tested in 40 new simulated homes |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | [Motor twin](https://github.com/jiscop85/sim-to-real-digital-twin) checked on real recordings, robot only in simulation |
 
 **AI for physics** runs alongside. Physics-informed networks, an inverse problem, a neural operator, differentiable simulation, two-dimensional turbulence and learned friction of a real servo motor are [done](ai-for-physics). The friction model is now part of a [digital twin](https://github.com/jiscop85/sim-to-real-digital-twin), where better prediction also gave better walking in simulation.
