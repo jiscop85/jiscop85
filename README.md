@@ -34,7 +34,7 @@ Two or more ordinary photos become a depth map in metres, and every measurement 
 
 ### [Benchmark for detection, segmentation and 6D pose](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark)
 
-Five methods on 300 test scenes, with metrics checked against the BOP and COCO reference code. The best one renders the pose its network found, compares it with the depth image and searches again where they disagree: average recall 0.855, against 0.799 for the strongest classical method, in half the time. PyTorch, C++17, OpenCV and ONNX Runtime. CI fails when a score drops. All images are synthetic.
+Five methods on 300 test scenes, with metrics checked against the BOP and COCO reference code. The best one renders the pose its network found, compares it with the depth image and searches again where they disagree: average recall 0.914, against 0.885 for the strongest classical method, in less than half the time. PyTorch, C++17, OpenCV and ONNX Runtime. CI fails when a score drops. All images are synthetic.
 
 <table>
 <tr>
