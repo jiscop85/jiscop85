@@ -12,6 +12,12 @@ I build the software between a sensor and an action: perception, state estimatio
 
 A mobile robot gets one sentence, such as "Put the red mug next to the teapot", in a home it has never seen. It explores, builds a map, finds both objects, plans a grasp and delivers. It completes 29 of 40 missions in homes that were not used for development, with a median position error of 1 cm. Without scan matching it completes none. Simulation only. C++17 core for mapping, planning and grasping, Python, MuJoCo.
 
+<a href="https://github.com/jiscop85/ResilientBot-Core"><img src="https://raw.githubusercontent.com/jiscop85/ResilientBot-Core/main/media/demo.webp" width="100%" alt="A joint, an inverted pendulum and a standing biped, each with a fault. Left the conventional controller, right the one with diagnosis and recovery, below the signals and the state of the supervisor."></a>
+
+### [ResilientBot-Core: robots that keep working with a fault](https://github.com/jiscop85/ResilientBot-Core)
+
+A joint, an inverted pendulum and a standing biped get broken sensors, weak motors, late messages and pushes. Diagnosis and recovery complete significantly more missions than the same controller with the usual sensor checks in 8 of 57 scenarios, and in none significantly fewer. When the tilt sensor of the biped gets an offset, 40 of 40 trials succeed instead of 6. 6840 held-out trials, simulation only. Rust, C++20, Python, MuJoCo.
+
 <a href="https://github.com/jiscop85/ros2-pick-and-place"><img src="https://raw.githubusercontent.com/jiscop85/ros2-pick-and-place/main/docs/run.webp" width="100%" alt="Animation: a six-axis arm carries three parts over a wall, with the picture of its camera in a corner. Every part is lost once on the way, and the arm picks it up again."></a>
 
 ### [ROS 2 pick and place that recovers from its own failures](https://github.com/jiscop85/ros2-pick-and-place)
@@ -119,7 +125,7 @@ A stage counts as finished only when it has produced its evidence. All robot wor
 | :-: | --- | --- | --- | --- |
 | 1 | **Smart joint** | Motor model, torque control, feedback | Tracking error, latency, limits | In development |
 | 2 | **Robotic leg** | Forward and inverse kinematics, contact | Workspace and stability tests | In development |
-| 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | In development |
+| 3 | **Humanoid** | Gait simulation, balance, whole-body control | Reproducible gait and fall metrics | Standing under faults and pushes [measured](https://github.com/jiscop85/ResilientBot-Core) in simulation, walking in development |
 | 4 | **Physical AI** | Perception, policy learning, planning | Held-out scenarios and ablations | Perception [measured](https://github.com/jiscop85/3D-Object-Pose-Estimation/tree/main/benchmark) on synthetic scenes, [mobile manipulation](https://github.com/jiscop85/mobile-manipulation) tested in 40 new simulated homes |
 | 5 | **Sim-to-real** | System identification, robustness, safety | Bench tests and documented failure modes | [Motor twin](https://github.com/jiscop85/sim-to-real-digital-twin) checked on real recordings, robot only in simulation |
 
